@@ -298,3 +298,59 @@
     (ok true)
   )
 )
+
+(define-public (update-liquidation-threshold (new-threshold uint))
+  ;; Liquidation engine calibration - fine-tunes risk tolerance parameters
+  ;; Balances user protection with protocol security
+  (begin
+    (asserts! (is-eq tx-sender CONTRACT-OWNER) ERR-NOT-AUTHORIZED)
+    (asserts! (>= new-threshold u110) ERR-INVALID-AMOUNT)
+    (var-set liquidation-threshold new-threshold)
+    (ok true)
+  )
+)
+
+(define-public (update-price-feed
+    (asset (string-ascii 3))
+    (new-price uint)
+  )
+  ;; Oracle integration system - maintains accurate real-time asset pricing
+  ;; Critical for proper collateral valuation and risk assessment
+  (begin
+    (asserts! (is-eq tx-sender CONTRACT-OWNER) ERR-NOT-AUTHORIZED)
+    (asserts! (is-valid-asset asset) ERR-INVALID-ASSET)
+    (asserts! (is-valid-price new-price) ERR-INVALID-PRICE)
+    (ok (map-set collateral-prices { asset: asset } { price: new-price }))
+  )
+)
+
+;; DATA ACCESS & ANALYTICS INTERFACE
+
+(define-read-only (get-loan-details (loan-id uint))
+  ;; Comprehensive loan data retrieval - provides complete position information
+  ;; Essential for frontend interfaces and third-party integrations
+  (map-get? loans { loan-id: loan-id })
+)
+
+(define-read-only (get-user-loans (user principal))
+  ;; User portfolio overview - displays all active loan positions
+  ;; Enables personalized dashboard experiences
+  (map-get? user-loans { user: user })
+)
+
+(define-read-only (get-platform-stats)
+  ;; Real-time protocol metrics and operational transparency
+  ;; Provides insights into platform health and usage statistics
+  {
+    total-btc-locked: (var-get total-btc-locked),
+    total-loans-issued: (var-get total-loans-issued),
+    minimum-collateral-ratio: (var-get minimum-collateral-ratio),
+    liquidation-threshold: (var-get liquidation-threshold),
+  }
+)
+
+(define-read-only (get-valid-assets)
+  ;; Protocol asset registry - lists all supported collateral types
+  ;; Dynamic reference for multi-asset expansion capabilities
+  VALID-ASSETS
+)
